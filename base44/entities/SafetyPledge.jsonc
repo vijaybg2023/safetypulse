@@ -1,0 +1,39 @@
+{
+  "name": "SafetyPledge",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string"
+    },
+    "employee_name": {
+      "type": "string"
+    },
+    "site": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string"
+    },
+    "pledge_text": {
+      "type": "string"
+    },
+    "likes": {
+      "type": "number",
+      "default": 0
+    },
+    "liked_by": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "bonus_awarded": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "employee_id",
+    "pledge_text"
+  ]
+}

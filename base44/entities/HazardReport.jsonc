@@ -1,0 +1,47 @@
+{
+  "name": "HazardReport",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string"
+    },
+    "employee_name": {
+      "type": "string"
+    },
+    "site": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "location_detail": {
+      "type": "string"
+    },
+    "photo_url": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "admin_feedback": {
+      "type": "string"
+    },
+    "points_awarded": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "employee_id",
+    "description"
+  ]
+}

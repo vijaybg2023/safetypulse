@@ -1,0 +1,41 @@
+{
+  "name": "PointTransaction",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string"
+    },
+    "employee_name": {
+      "type": "string"
+    },
+    "site": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string"
+    },
+    "points": {
+      "type": "number"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "activity_type": {
+      "type": "string",
+      "enum": [
+        "quiz",
+        "hazard",
+        "pledge",
+        "spin",
+        "streak",
+        "bonus"
+      ]
+    }
+  },
+  "required": [
+    "employee_id",
+    "points",
+    "reason",
+    "activity_type"
+  ]
+}

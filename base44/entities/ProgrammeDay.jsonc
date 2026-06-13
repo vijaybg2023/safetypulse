@@ -1,0 +1,32 @@
+{
+  "name": "ProgrammeDay",
+  "type": "object",
+  "properties": {
+    "day_number": {
+      "type": "number"
+    },
+    "theme": {
+      "type": "string"
+    },
+    "theme_emoji": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "bonus_challenge": {
+      "type": "string"
+    },
+    "bonus_points": {
+      "type": "number",
+      "default": 0
+    },
+    "date": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "day_number",
+    "theme"
+  ]
+}

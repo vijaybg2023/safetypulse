@@ -1,0 +1,25 @@
+{
+  "name": "QuizAttempt",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string"
+    },
+    "day_number": {
+      "type": "number"
+    },
+    "score": {
+      "type": "number"
+    },
+    "total_possible": {
+      "type": "number"
+    },
+    "completed_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "employee_id",
+    "day_number"
+  ]
+}

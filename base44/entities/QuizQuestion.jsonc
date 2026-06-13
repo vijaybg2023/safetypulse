@@ -1,0 +1,47 @@
+{
+  "name": "QuizQuestion",
+  "type": "object",
+  "properties": {
+    "day_number": {
+      "type": "number"
+    },
+    "question": {
+      "type": "string"
+    },
+    "option_a": {
+      "type": "string"
+    },
+    "option_b": {
+      "type": "string"
+    },
+    "option_c": {
+      "type": "string"
+    },
+    "option_d": {
+      "type": "string"
+    },
+    "correct_answer": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "points": {
+      "type": "number",
+      "default": 10
+    }
+  },
+  "required": [
+    "day_number",
+    "question",
+    "option_a",
+    "option_b",
+    "correct_answer"
+  ]
+}

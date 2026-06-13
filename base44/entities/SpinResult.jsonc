@@ -1,0 +1,26 @@
+{
+  "name": "SpinResult",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string"
+    },
+    "spin_date": {
+      "type": "string"
+    },
+    "result_label": {
+      "type": "string"
+    },
+    "points_won": {
+      "type": "number"
+    },
+    "spin_type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "employee_id",
+    "spin_date",
+    "result_label"
+  ]
+}

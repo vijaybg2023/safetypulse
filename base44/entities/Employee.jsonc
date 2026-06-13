@@ -1,0 +1,55 @@
+{
+  "name": "Employee",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "site": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string"
+    },
+    "total_points": {
+      "type": "number",
+      "default": 0
+    },
+    "quiz_streak": {
+      "type": "number",
+      "default": 0
+    },
+    "last_quiz_date": {
+      "type": "string"
+    },
+    "last_spin_date": {
+      "type": "string"
+    },
+    "bonus_spins": {
+      "type": "number",
+      "default": 0
+    },
+    "badges": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pledge_submitted": {
+      "type": "boolean",
+      "default": false
+    },
+    "joined_programme": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "name",
+    "site",
+    "team"
+  ]
+}
