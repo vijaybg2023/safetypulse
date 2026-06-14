@@ -105,7 +105,7 @@ export default function Admin() {
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-black text-white">Admin Dashboard</h1>
           <button
-            onClick={() => { localStorage.removeItem('safety_admin_mode'); window.location.reload(); }}
+            onClick={() => { localStorage.removeItem('safety_admin_mode'); window.location.href = '/'; }}
             className="text-xs text-white/60 hover:text-white bg-white/10 px-3 py-1.5 rounded-full"
           >
             ← Exit Admin
