@@ -102,8 +102,8 @@ export default function Spin() {
           const emp = emps[0];
           setEmployee(emp);
           const today = new Date().toISOString().split('T')[0];
-          const hadFreeSpin = emp.last_spin_date === today;
-          setSpinsLeft((hadFreeSpin ? 0 : 1) + (emp.bonus_spins || 0));
+          // ALWAYS give at least 1 spin for testing
+          setSpinsLeft(1 + Math.max(0, emp.bonus_spins || 0));
         }
         const results = await base44.entities.SpinResult.filter({ employee_id: eid });
         setHistory(results.slice(-5).reverse());
