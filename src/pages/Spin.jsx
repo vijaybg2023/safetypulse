@@ -5,6 +5,7 @@ import BottomNav from '@/components/BottomNav';
 import Confetti from '@/components/Confetti';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import SpinTrivia from '@/components/SpinTrivia';
 
 const SEGMENTS = [
   { label: '5 pts', points: 5, color: '#1A4731', textColor: '#7AC143' },
@@ -64,23 +65,6 @@ function drawWheel(canvas, rot) {
   ctx.fillText('⚡', cx, cy);
 }
 
-const saveSpinResult = async (employee, winIndex, rotation) => {
-  const eid = localStorage.getItem('safety_employee_id');
-  if (!eid || !employee) return;
-  const won = SEGMENTS[winIndex];
-  const today = new Date().toISOString().split('T')[0];
-  const isBonus = employee.bonus_spins > 0;
-  const newBonusSpins = isBonus ? Math.max(0, (employee.bonus_spins || 0) - 1) : 0;
-  const badges = won.isStar ? [...(employee.badges || []), 'Safety Star'] : (employee.badges || []);
-
-  await base44.entities.SpinResult.create({ employee_id: eid, spin_date: today, result_label: won.label, points_won: won.points, spin_type: isBonus ? 'bonus' : 'free' });
-  if (won.points > 0 || won.isStar) {
-    await base44.entities.PointTransaction.create({ employee_id: eid, employee_name: employee.name, site: employee.site, team: employee.team, points: won.points, reason: 'Spin & Win', activity_type: 'spin' });
-  }
-  await base44.entities.Employee.update(eid, { total_points: (employee.total_points || 0) + won.points, last_spin_date: today, bonus_spins: newBonusSpins, badges });
-  return { won, newBonusSpins, badges };
-};
-
 export default function Spin() {
   const canvasRef = useRef(null);
   const rotationRef = useRef(0);
@@ -91,6 +75,18 @@ export default function Spin() {
   const [spinsLeft, setSpinsLeft] = useState(0);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [trivia, setTrivia] = useState(null); // { segment, pending } when trivia is active
+  const lastTickRef = useRef(0);
+
+  const speakText = (text) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    u.pitch = 1.1;
+    u.volume = 0.9;
+    window.speechSynthesis.speak(u);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -117,6 +113,51 @@ export default function Spin() {
     init();
   }, []);
 
+  const handleTriviaComplete = async ({ correct, points }) => {
+    const seg = trivia.segment;
+    const awardedPoints = correct ? seg.points : points;
+    const isStar = seg.isStar && correct;
+    const displayLabel = isStar ? '⭐ Safety Star' : `${awardedPoints} pts`;
+    const eid = localStorage.getItem('safety_employee_id');
+    const today = new Date().toISOString().split('T')[0];
+    const isBonus = trivia.segment._isBonus;
+
+    setResult({ label: displayLabel, points: awardedPoints, isStar, isCorrect: correct });
+    if (awardedPoints >= 20 || isStar) setShowConfetti(true);
+
+    // Voice feedback
+    if (correct) {
+      speakText('Well done! Points added to your total.');
+    } else {
+      speakText('Good try! Partial points awarded.');
+    }
+
+    // Save
+    const newBonusSpins = isBonus ? Math.max(0, (employee.bonus_spins || 0) - 1) : employee.bonus_spins || 0;
+    const badges = isStar ? [...(employee.badges || []), 'Safety Star'] : (employee.badges || []);
+
+    await base44.entities.SpinResult.create({
+      employee_id: eid, spin_date: today, result_label: displayLabel,
+      points_won: awardedPoints, spin_type: isBonus ? 'bonus' : 'free',
+    });
+
+    if (awardedPoints > 0) {
+      await base44.entities.PointTransaction.create({
+        employee_id: eid, employee_name: employee.name, site: employee.site, team: employee.team,
+        points: awardedPoints, reason: 'Spin & Win' + (correct ? '' : ' (partial)'), activity_type: 'spin',
+      });
+    }
+
+    await base44.entities.Employee.update(eid, {
+      total_points: (employee.total_points || 0) + awardedPoints,
+      last_spin_date: today, bonus_spins: newBonusSpins, badges,
+    });
+
+    setEmployee(e => ({ ...e, total_points: (e.total_points || 0) + awardedPoints, bonus_spins: newBonusSpins, badges }));
+    setHistory(h => [{ result_label: displayLabel, points_won: awardedPoints, spin_date: today }, ...h.slice(0, 4)]);
+    setTrivia(null);
+  };
+
   const handleSpin = () => {
     if (spinning || spinsLeft <= 0) return;
     setResult(null);
@@ -140,22 +181,31 @@ export default function Spin() {
       const canvas = canvasRef.current;
       if (canvas) drawWheel(canvas, cur);
 
+      // Haptic ticks as segments pass — roughly every SEG_ANGLE degrees
+      const segmentsPassed = Math.floor((cur - startRot) / SEG_ANGLE);
+      if (segmentsPassed > lastTickRef.current) {
+        lastTickRef.current = segmentsPassed;
+        if (navigator.vibrate) navigator.vibrate(15);
+      }
+
       if (t < 1) {
         requestAnimationFrame(animate);
       } else {
         rotationRef.current = finalRot % 360;
         const won = SEGMENTS[winIndex];
-        setResult(won);
         setSpinning(false);
-        if (won.points >= 20 || won.isStar) setShowConfetti(true);
         setSpinsLeft(prev => Math.max(0, prev - 1));
 
-        saveSpinResult(employee, winIndex, rotationRef.current).then((res) => {
-          if (res) {
-            setEmployee(e => ({ ...e, total_points: (e.total_points || 0) + res.won.points, bonus_spins: res.newBonusSpins, badges: res.badges }));
-            setHistory(h => [{ result_label: res.won.label, points_won: res.won.points, spin_date: new Date().toISOString().split('T')[0] }, ...h.slice(0, 4)]);
-          }
-        });
+        // Haptic bump on landing
+        if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+
+        // Speak the segment
+        const label = won.isStar ? 'a Safety Star badge!' : `${won.points} points!`;
+        speakText(`You landed on ${label}. Answer this question to claim it!`);
+
+        const isBonus = employee.bonus_spins > 0;
+        // Show trivia overlay
+        setTrivia({ segment: { ...won, _isBonus: isBonus }, winIndex, rotation: rotationRef.current });
       }
     };
     requestAnimationFrame(animate);
@@ -201,10 +251,14 @@ export default function Spin() {
 
         {/* Result */}
         {result && !spinning && (
-          <div className={`animate-bounce-in rounded-2xl p-5 text-center ${result.isStar ? 'bg-yellow-400' : result.points >= 20 ? 'bg-[#7AC143]' : 'bg-[#1A4731]'} text-white shadow-xl`}>
-            <p className="text-4xl mb-2">{result.isStar ? '⭐' : '🎉'}</p>
+          <div className={`animate-bounce-in rounded-2xl p-5 text-center ${result.isStar ? 'bg-yellow-400' : result.isCorrect === false ? 'bg-orange-500' : result.points >= 20 ? 'bg-[#7AC143]' : 'bg-[#1A4731]'} text-white shadow-xl`}>
+            <p className="text-4xl mb-2">{result.isStar ? '⭐' : result.isCorrect === false ? '🤔' : '🎉'}</p>
             <p className="font-black text-2xl">{result.isStar ? 'Safety Star Badge!' : `+${result.points} points!`}</p>
-            <p className="text-sm text-white/80 mt-1">{result.isStar ? 'You earned a Safety Star badge! 🌟' : 'Added to your total!'}</p>
+            <p className="text-sm text-white/80 mt-1">
+              {result.isStar ? 'You earned a Safety Star badge! 🌟' :
+               result.isCorrect === false ? 'Partial credit — points added!' :
+               'Correct answer — full reward!'}
+            </p>
           </div>
         )}
 
@@ -223,6 +277,10 @@ export default function Spin() {
           </div>
         )}
       </div>
+
+      {trivia && (
+        <SpinTrivia segment={trivia.segment} onComplete={handleTriviaComplete} />
+      )}
 
       <BottomNav />
     </div>
